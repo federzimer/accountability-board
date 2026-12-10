@@ -1,0 +1,31 @@
+name: Database policy
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  member-policy:
+    name: Member role policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: policy-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify member role restrictions
+        env:
+          PGPASSWORD: policy-test-only
+        run: psql -X -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f tests/member-role-policy.sql
